@@ -1,0 +1,115 @@
+import turtle as t
+import random
+
+# 1. 화면 기본 설정
+t.setup(550, 600)
+t.bgcolor("#1e1e2e")
+t.title("Turtle Simon Says - Memory Game")
+t.tracer(0)
+
+# 2. 색상 버튼 4개 생성 (빨강, 파랑, 노랑, 초록)
+BUTTON_INFO = [
+    {"name": "RED",    "off": "#8b1e24", "on": "#ff4d6d", "pos": (-90, 90)},
+    {"name": "BLUE",   "off": "#1d3557", "on": "#4cc9f0", "pos": (90, 90)},
+    {"name": "YELLOW", "off": "#9c6615", "on": "#ffd166", "pos": (-90, -90)},
+    {"name": "GREEN",  "off": "#1b4332", "on": "#06d6a0", "pos": (90, -90)}
+]
+
+buttons = []
+for info in BUTTON_INFO:
+    btn = t.Turtle()
+    btn.shape("square")
+    btn.shapesize(7, 7)
+    btn.color(info["off"])
+    btn.up()
+    btn.goto(info["pos"])
+    buttons.append(btn)
+
+# 3. 상태 변수 및 텍스트 펜
+pattern = []       # 컴퓨터가 낸 정답 순서 리스트
+user_input = []    # 플레이어가 클릭한 순서 리스트
+level = 0
+can_click = False
+
+pen = t.Turtle()
+pen.hideturtle()
+pen.up()
+pen.color("white")
+
+def update_msg(title, sub=""):
+    pen.clear()
+    pen.goto(0, 240)
+    pen.write(title, align="center", font=("Arial", 18, "bold"))
+    pen.goto(0, 210)
+    pen.write(sub, align="center", font=("Arial", 12, "normal"))
+    t.update()
+
+def flash_button(idx, duration=400, callback=None):
+    """특정 번호의 버튼을 잠깐 밝게 빛나게 하는 함수"""
+    buttons[idx].color(BUTTON_INFO[idx]["on"])
+    t.update()
+
+    def turn_off():
+        buttons[idx].color(BUTTON_INFO[idx]["off"])
+        t.update()
+        if callback:
+            t.ontimer(callback, 200)
+
+    t.ontimer(turn_off, duration)
+
+def play_sequence(step=0):
+    """정답 패턴을 순서대로 하나씩 보여주는 재귀 타이머 함수"""
+    global can_click
+    if step < len(pattern):
+        flash_button(pattern[step], 400, lambda: play_sequence(step + 1))
+    else:
+        can_click = True
+        update_msg(f"LEVEL {level}", "Your Turn! Click the colors in order.")
+
+def next_round():
+    global level, user_input, can_click
+    level += 1
+    user_input = []
+    can_click = False
+    pattern.append(random.randint(0, 3))
+    update_msg(f"LEVEL {level}", "Watch the pattern carefully...")
+    t.ontimer(lambda: play_sequence(0), 600)
+
+def handle_click(idx):
+    global can_click
+    if not can_click:
+        return
+
+    flash_button(idx, 180)
+    user_input.append(idx)
+    cur_step = len(user_input) - 1
+
+    # 틀린 버튼을 클릭했을 경우
+    if user_input[cur_step] != pattern[cur_step]:
+        can_click = False
+        update_msg(f"GAME OVER! Reached Level {level}", "Press [Space] to Restart")
+        return
+
+    # 현재 단계의 패턴을 모두 맞혔을 경우
+    if len(user_input) == len(pattern):
+        can_click = False
+        update_msg("GREAT!", "Get ready for next level...")
+        t.ontimer(next_round, 800)
+
+def start_game():
+    global pattern, level
+    if not can_click and level == 0 or "GAME OVER" in pen._written if hasattr(pen, "_written") else True:
+        pattern = []
+        level = 0
+        next_round()
+
+# 마우스 클릭 및 키 바인딩
+buttons[0].onclick(lambda x, y: handle_click(0))
+buttons[1].onclick(lambda x, y: handle_click(1))
+buttons[2].onclick(lambda x, y: handle_click(2))
+buttons[3].onclick(lambda x, y: handle_click(3))
+
+update_msg("TURTLE SIMON SAYS", "Press [Space] to Start Memory Challenge")
+t.onkeypress(start_game, "space")
+t.listen()
+t.mainloop()
