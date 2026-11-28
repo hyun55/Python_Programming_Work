@@ -30,6 +30,7 @@ pattern = []       # 컴퓨터가 낸 정답 순서 리스트
 user_input = []    # 플레이어가 클릭한 순서 리스트
 level = 0
 can_click = False
+playing = False
 
 pen = t.Turtle()
 pen.hideturtle()
@@ -76,7 +77,7 @@ def next_round():
     t.ontimer(lambda: play_sequence(0), 600)
 
 def handle_click(idx):
-    global can_click
+    global can_click, playing
     if not can_click:
         return
 
@@ -87,6 +88,7 @@ def handle_click(idx):
     # 틀린 버튼을 클릭했을 경우
     if user_input[cur_step] != pattern[cur_step]:
         can_click = False
+        playing = False      # 게임 오버 → Space 재시작 허용
         update_msg(f"GAME OVER! Reached Level {level}", "Press [Space] to Restart")
         return
 
@@ -97,11 +99,13 @@ def handle_click(idx):
         t.ontimer(next_round, 800)
 
 def start_game():
-    global pattern, level
-    if not can_click and level == 0 or "GAME OVER" in pen._written if hasattr(pen, "_written") else True:
-        pattern = []
-        level = 0
-        next_round()
+    global pattern, level, playing
+    if playing:              # 게임 진행 중에는 Space 무시
+        return
+    playing = True
+    pattern = []
+    level = 0
+    next_round()
 
 # 마우스 클릭 및 키 바인딩
 buttons[0].onclick(lambda x, y: handle_click(0))
